@@ -1,5 +1,5 @@
 #' @title Classification Generalized Random Forest Learner
-#' @author Firstname Lastname
+#' @author Jordan Pawa
 #' @name mlr_learners_classif.grf
 #'
 #' @description

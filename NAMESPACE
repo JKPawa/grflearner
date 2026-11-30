@@ -1,4 +1,3 @@
-
 export(LearnerClassifGrf)
 importFrom(R6,R6Class)
 importFrom(grf,probability_forest)

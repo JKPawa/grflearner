@@ -65,7 +65,7 @@ Athey S, Tibshirani J, Wager S (2019).
 \doi{10.1214/18-AOS1709}
 }
 \author{
-Firstname Lastname
+Jordan Pawa
 }
 \section{Super classes}{
 \code{\link[mlr3:Learner]{mlr3::Learner}} -> \code{\link[mlr3:LearnerClassif]{mlr3::LearnerClassif}} -> \code{LearnerClassifGrf}

@@ -5,7 +5,7 @@ Title: Generalized Random Forest Classification Learner for 'mlr3extralearners'
 Version: 2026.11.30
 Authors@R: c(
     person("Jordan", "Pawa",
-     email = "jordanpawakom@gmail.com.com",
+     email = "jordanpawakom@gmail.com",
      role = c("aut", "cre")))
 Description: Provides a classification learner for the 'mlr3'
  machine learning framework, written following the conventions of
@@ -18,4 +18,6 @@ License: GPL-3
 URL: https://github.com/JKPawa/grflearner
 BugReports: https://github.com/JKPawa/grflearner/issues
 Imports: grf, mlr3, mlr3misc, paradox, R6, stats
-Suggests: testthat
+Suggests: testthat, knitr, rmarkdown, data.table, ggplot2, glmnet,
+ kknn, lgr, mlr3learners, mlr3tuning
+
