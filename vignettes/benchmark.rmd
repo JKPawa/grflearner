@@ -17,9 +17,16 @@ that it learns something non-trivial.
 
 ## Packages
 
-```{r packages, message = FALSE}
-install.packages("grf")
+To run this demo, install the package and the additional packages
+used below (not run when the vignette is built):
+
+```{r install, eval = FALSE}
 remotes::install_github("JKPawa/grflearner")
+install.packages(c("mlr3learners", "mlr3tuning", "glmnet", "kknn",
+                   "data.table", "ggplot2"))
+```
+
+```{r packages, message = FALSE}
 library(mlr3)
 library(mlr3learners)
 library(mlr3tuning)
