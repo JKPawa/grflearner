@@ -1,0 +1,21 @@
+Package: grflearner
+Type: Package
+Encoding: UTF-8
+Title: Generalized Random Forest Classification Learner for 'mlr3extralearners'
+Version: 2026.11.30
+Authors@R: c(
+    person("Jordan", "Pawa",
+     email = "jordanpawakom@gmail.com.com",
+     role = c("aut", "cre")))
+Description: Provides a classification learner for the 'mlr3'
+ machine learning framework, written following the conventions of
+ 'mlr3extralearners' <https://github.com/mlr-org/mlr3extralearners>,
+ and based on the probability forest
+ of the 'grf' package <https://CRAN.R-project.org/package=grf>,
+ which implements generalized random forests (Athey, Tibshirani
+ and Wager, 2019, <doi:10.1214/18-AOS1709>).
+License: GPL-3
+URL: https://github.com/JKPawa/grflearner
+BugReports: https://github.com/JKPawa/grflearner/issues
+Imports: grf, mlr3, mlr3misc, paradox, R6, stats
+Suggests: testthat
