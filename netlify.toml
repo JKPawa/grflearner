@@ -1,0 +1,7 @@
+# grflearner is an R package, not a web app. Netlify's build image has no R,
+# so the site is a static landing page built from README.md with Pandoc
+# (already in the build image). The benchmark plot and the vignette source
+# are copied along so the README's relative links keep working.
+[build]
+  command = "rm -rf public && mkdir -p public/vignettes && cp vignettes/benchmark.png vignettes/benchmark.rmd public/vignettes/ && pandoc README.md --from gfm --to html5 --standalone --metadata pagetitle=grflearner --output public/index.html"
+  publish = "public"
