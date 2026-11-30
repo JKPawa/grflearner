@@ -15,7 +15,7 @@ Description: Provides a classification learner for the 'mlr3'
  which implements generalized random forests (Athey, Tibshirani
  and Wager, 2019, <doi:10.1214/18-AOS1709>).
 License: GPL-3
-URL: https://github.com/JKPawa/grflearner
+URL: https://github.com/JKPawa/grflearner, https://grflearner.netlify.app
 BugReports: https://github.com/JKPawa/grflearner/issues
 Imports: grf, mlr3, mlr3misc, paradox, R6, stats
 Suggests: testthat, knitr, rmarkdown, data.table, ggplot2, glmnet,

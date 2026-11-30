@@ -3,3 +3,6 @@
 ^\.Rproj\.user$
 ^README\.Rmd$
 ^vignettes/benchmark\.png$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$

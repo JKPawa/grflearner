@@ -1,0 +1,14 @@
+url: https://grflearner.netlify.app
+
+template:
+  bootstrap: 5
+
+reference:
+  - title: Learner
+    contents:
+      - mlr_learners_classif.grf
+
+articles:
+  - title: Demo
+    contents:
+      - benchmark
