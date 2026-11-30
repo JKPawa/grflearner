@@ -1,1 +1,13 @@
+
 export(LearnerClassifGrf)
+importFrom(R6,R6Class)
+importFrom(grf,probability_forest)
+importFrom(mlr3,LearnerClassif)
+importFrom(mlr3misc,invoke)
+importFrom(paradox,
+  p_dbl,
+  p_int,
+  p_lgl,
+  ps
+)
+importFrom(stats,predict)
