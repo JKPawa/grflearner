@@ -32,9 +32,12 @@ pred$score(mlr3::msr("classif.acc"))
 ## Demo
 
 The vignette
-[vignettes/benchmark.rmd](https://grflearner.netlify.app/vignettes/benchmark.rmd)
-shows that `LearnerClassifGrf` learns something non-trivial. It compares
-four learners in a
+[vignettes/benchmark.Rmd](https://grflearner.netlify.app/vignettes/benchmark.Rmd)
+(also on the
+[website](https://grflearner.netlify.app/articles/benchmark.html))
+establishes a benchmark of `LearnerClassifGrf` against a linear
+classifier and nearest neighbors, with a featureless baseline as
+reference. The four learners are compared in a
 [`mlr3::benchmark()`](https://mlr3.mlr-org.com/reference/benchmark.html)
 with 5-fold cross-validation, on three classification data sets from
 mlr3 (`sonar`, `spam`, `wine`):

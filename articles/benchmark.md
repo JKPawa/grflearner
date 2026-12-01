@@ -1,9 +1,10 @@
 # Benchmark of LearnerClassifGrf
 
-This vignette compares `LearnerClassifGrf` with other learners in a
-[`mlr3::benchmark()`](https://mlr3.mlr-org.com/reference/benchmark.html),
-using 5-fold cross-validation, in order to check that it learns
-something non-trivial.
+This vignette establishes a benchmark of `LearnerClassifGrf` against a
+linear classifier and nearest neighbors, with a featureless baseline as
+reference, in a
+[`mlr3::benchmark()`](https://mlr3.mlr-org.com/reference/benchmark.html)
+using 5-fold cross-validation.
 
 ## Packages
 
