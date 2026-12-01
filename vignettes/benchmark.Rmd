@@ -114,7 +114,7 @@ knitr::kable(wide_dt, caption = "Mean (standard deviation) of the test error rat
 ## Plot
 
 One point for each fold of the cross-validation, one panel for each
-data set.
+data set. See results in '`vignettes/benchmark.png`' in the package source.
 
 ```{r plot, fig.width = 7, fig.height = 5}
 ggplot(error_dt, aes(x = percent_error, y = learner_id)) +
