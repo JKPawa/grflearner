@@ -129,7 +129,7 @@ Mean (standard deviation) of the test error rate, in percent. {.table}
 ## Plot
 
 One point for each fold of the cross-validation, one panel for each data
-set.
+set. See results in ‘`vignettes/benchmark.png`’ in the package source.
 
 ``` r
 

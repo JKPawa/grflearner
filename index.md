@@ -1,7 +1,5 @@
 # grflearner
 
-[![R-CMD-check](https://github.com/JKPawa/grflearner/actions/workflows/check.yaml/badge.svg)](https://github.com/JKPawa/grflearner/actions/workflows/check.yaml)
-
 `grflearner` defines `LearnerClassifGrf` (`classif.grf`), a
 classification learner written for
 [mlr3extralearners](https://github.com/mlr-org/mlr3extralearners), which
