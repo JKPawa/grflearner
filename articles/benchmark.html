@@ -59,8 +59,9 @@
     
     
 <p>This vignette establishes a benchmark of
-<code>LearnerClassifGrf</code> against a linear classifier and nearest
-neighbors, with a featureless baseline as reference, in a
+<code>LearnerClassifGrf</code>, with default and with tuned
+hyper-parameters, against a linear classifier and nearest neighbors,
+with a featureless baseline as reference, in a
 <code><a href="https://mlr3.mlr-org.com/reference/benchmark.html" class="external-link">mlr3::benchmark()</a></code> using 5-fold cross-validation.</p>
 <div class="section level2">
 <h2 id="packages">Packages<a class="anchor" aria-label="anchor" href="#packages"></a>
@@ -79,6 +80,7 @@ used below (not run when the vignette is built):</p>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-datatable.com" class="external-link">data.table</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># hide the information messages printed during training and tuning</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -97,7 +99,15 @@ features only.</p>
 </h2>
 <ul>
 <li>
-<code>LearnerClassifGrf</code>, the learner of this package,</li>
+<code>grf</code>: <code>LearnerClassifGrf</code>, the learner of
+this package, with default hyper-parameters (except
+<code>num.trees = 500</code>, to reduce computation time),</li>
+<li>
+<code>grf.tuned</code>: the same learner, with the regularization
+hyper-parameters <code>honesty</code>, <code>min.node.size</code> and
+<code>sample.fraction</code> chosen by an internal 3-fold
+cross-validation (random search, 10 evaluations), see the section
+Regularization of <code><a href="../reference/mlr_learners_classif.grf.html">?mlr_learners_classif.grf</a></code>,</li>
 <li>
 <code>featureless</code>, which always predicts the most frequent
 class (baseline),</li>
@@ -109,7 +119,20 @@ neighbors chosen between 1 and 30 by an internal 3-fold
 cross-validation.</li>
 </ul>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">knn_learner</span> <span class="op">=</span> <span class="fu"><a href="https://mlr3tuning.mlr-org.com/reference/auto_tuner.html" class="external-link">auto_tuner</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">grf_learner</span> <span class="op">=</span> <span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">lrn</a></span><span class="op">(</span><span class="st">"classif.grf"</span>, num.trees <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">grf_tuned_learner</span> <span class="op">=</span> <span class="fu"><a href="https://mlr3tuning.mlr-org.com/reference/auto_tuner.html" class="external-link">auto_tuner</a></span><span class="op">(</span></span>
+<span>  tuner <span class="op">=</span> <span class="fu"><a href="https://mlr3tuning.mlr-org.com/reference/tnr.html" class="external-link">tnr</a></span><span class="op">(</span><span class="st">"random_search"</span><span class="op">)</span>,</span>
+<span>  learner <span class="op">=</span> <span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">lrn</a></span><span class="op">(</span><span class="st">"classif.grf"</span>, num.trees <span class="op">=</span> <span class="fl">500</span>, ci.group.size <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>    honesty <span class="op">=</span> <span class="fu"><a href="https://paradox.mlr-org.com/reference/to_tune.html" class="external-link">to_tune</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>    min.node.size <span class="op">=</span> <span class="fu"><a href="https://paradox.mlr-org.com/reference/to_tune.html" class="external-link">to_tune</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">30</span><span class="op">)</span>,</span>
+<span>    sample.fraction <span class="op">=</span> <span class="fu"><a href="https://paradox.mlr-org.com/reference/to_tune.html" class="external-link">to_tune</a></span><span class="op">(</span><span class="fl">0.3</span>, <span class="fl">0.9</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  resampling <span class="op">=</span> <span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">rsmp</a></span><span class="op">(</span><span class="st">"cv"</span>, folds <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>,</span>
+<span>  measure <span class="op">=</span> <span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">msr</a></span><span class="op">(</span><span class="st">"classif.ce"</span><span class="op">)</span>,</span>
+<span>  term_evals <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span><span class="va">grf_tuned_learner</span><span class="op">$</span><span class="va">id</span> <span class="op">=</span> <span class="st">"classif.grf.tuned"</span></span>
+<span></span>
+<span><span class="va">knn_learner</span> <span class="op">=</span> <span class="fu"><a href="https://mlr3tuning.mlr-org.com/reference/auto_tuner.html" class="external-link">auto_tuner</a></span><span class="op">(</span></span>
 <span>  tuner <span class="op">=</span> <span class="fu"><a href="https://mlr3tuning.mlr-org.com/reference/tnr.html" class="external-link">tnr</a></span><span class="op">(</span><span class="st">"grid_search"</span>, resolution <span class="op">=</span> <span class="fl">30</span><span class="op">)</span>,</span>
 <span>  learner <span class="op">=</span> <span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">lrn</a></span><span class="op">(</span><span class="st">"classif.kknn"</span>, k <span class="op">=</span> <span class="fu"><a href="https://paradox.mlr-org.com/reference/to_tune.html" class="external-link">to_tune</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">30</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  resampling <span class="op">=</span> <span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">rsmp</a></span><span class="op">(</span><span class="st">"cv"</span>, folds <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>,</span>
@@ -117,7 +140,8 @@ cross-validation.</li>
 <span><span class="va">knn_learner</span><span class="op">$</span><span class="va">id</span> <span class="op">=</span> <span class="st">"classif.kknn.tuned"</span></span>
 <span></span>
 <span><span class="va">learner_list</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  <span class="va"><a href="../reference/mlr_learners_classif.grf.html">LearnerClassifGrf</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  <span class="va">grf_learner</span>,</span>
+<span>  <span class="va">grf_tuned_learner</span>,</span>
 <span>  <span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">lrn</a></span><span class="op">(</span><span class="st">"classif.featureless"</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">lrn</a></span><span class="op">(</span><span class="st">"classif.cv_glmnet"</span><span class="op">)</span>,</span>
 <span>  <span class="va">knn_learner</span><span class="op">)</span></span></code></pre></div>
@@ -145,14 +169,14 @@ cross-validation.</p>
 <span>  <span class="va">iteration</span>,</span>
 <span>  percent_error <span class="op">=</span> <span class="fl">100</span> <span class="op">*</span> <span class="va">classif.ce</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">error_dt</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    task_id  learner_id iteration percent_error</span></span>
-<span><span class="co">#&gt;     &lt;char&gt;      &lt;char&gt;     &lt;int&gt;         &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:   sonar         grf         1      16.66667</span></span>
-<span><span class="co">#&gt; 2:   sonar         grf         2      23.80952</span></span>
-<span><span class="co">#&gt; 3:   sonar         grf         3      21.42857</span></span>
-<span><span class="co">#&gt; 4:   sonar         grf         4      31.70732</span></span>
-<span><span class="co">#&gt; 5:   sonar         grf         5      31.70732</span></span>
-<span><span class="co">#&gt; 6:   sonar featureless         1      45.23810</span></span></code></pre></div>
+<span><span class="co">#&gt;    task_id learner_id iteration percent_error</span></span>
+<span><span class="co">#&gt;     &lt;char&gt;     &lt;char&gt;     &lt;int&gt;         &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:   sonar        grf         1      35.71429</span></span>
+<span><span class="co">#&gt; 2:   sonar        grf         2      14.28571</span></span>
+<span><span class="co">#&gt; 3:   sonar        grf         3      23.80952</span></span>
+<span><span class="co">#&gt; 4:   sonar        grf         4      31.70732</span></span>
+<span><span class="co">#&gt; 5:   sonar        grf         5      26.82927</span></span>
+<span><span class="co">#&gt; 6:   sonar  grf.tuned         1      23.80952</span></span></code></pre></div>
 <p>Mean and standard deviation of the error rate over the 5 folds, one
 row per data set and one column per learner.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
@@ -172,29 +196,33 @@ percent.</caption>
 <th align="left">cv_glmnet</th>
 <th align="left">featureless</th>
 <th align="left">grf</th>
+<th align="left">grf.tuned</th>
 <th align="left">kknn.tuned</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td align="left">sonar</td>
-<td align="left">26.5 (6.1)</td>
-<td align="left">46.7 (7.6)</td>
-<td align="left">25.1 (6.6)</td>
-<td align="left">14.0 (7.1)</td>
+<td align="left">26.5 (9.3)</td>
+<td align="left">46.7 (4.3)</td>
+<td align="left">26.5 (8.2)</td>
+<td align="left">19.8 (7.5)</td>
+<td align="left">14.0 (7.7)</td>
 </tr>
 <tr class="even">
 <td align="left">spam</td>
-<td align="left">7.8 (1.2)</td>
-<td align="left">39.4 (1.0)</td>
-<td align="left">6.9 (0.5)</td>
-<td align="left">7.9 (0.8)</td>
+<td align="left">8.0 (0.5)</td>
+<td align="left">39.4 (1.4)</td>
+<td align="left">7.0 (0.8)</td>
+<td align="left">5.7 (0.9)</td>
+<td align="left">8.5 (1.3)</td>
 </tr>
 <tr class="odd">
 <td align="left">wine</td>
-<td align="left">2.3 (3.7)</td>
-<td align="left">60.1 (4.7)</td>
-<td align="left">2.8 (2.0)</td>
-<td align="left">4.5 (3.8)</td>
+<td align="left">2.8 (2.8)</td>
+<td align="left">67.4 (7.7)</td>
+<td align="left">3.3 (4.6)</td>
+<td align="left">3.9 (5.8)</td>
+<td align="left">3.4 (4.6)</td>
 </tr>
 </tbody>
 </table>
@@ -203,13 +231,89 @@ percent.</caption>
 <h2 id="plot">Plot<a class="anchor" aria-label="anchor" href="#plot"></a>
 </h2>
 <p>One point for each fold of the cross-validation, one panel for each
-data set. See results in ‘<code>vignettes/benchmark.png</code>’ in the
-package source.</p>
+data set.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">error_dt</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">percent_error</span>, y <span class="op">=</span> <span class="va">learner_id</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>shape <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span><span class="va">task_id</span> <span class="op">~</span> <span class="va">.</span><span class="op">)</span></span></code></pre></div>
 <p><img src="benchmark_files/figure-html/plot-1.png" class="r-plt" alt="" width="672"></p>
+</div>
+<div class="section level2">
+<h2 id="train-and-validation-error-curves">Train and validation error curves<a class="anchor" aria-label="anchor" href="#train-and-validation-error-curves"></a>
+</h2>
+<p>To see how the regularization hyper-parameter
+<code>min.node.size</code> controls overfitting, <code>grf</code> is
+trained with several values of <code>min.node.size</code>, from 1 to
+100, with <code>honesty = FALSE</code> (see the section Regularization
+of <code><a href="../reference/mlr_learners_classif.grf.html">?mlr_learners_classif.grf</a></code>). For each value, the error
+rate is computed on the train set and on the validation set of each fold
+of a 5-fold cross-validation
+(<code>predict_sets = c("train", "test")</code>).</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">min_node_size_values</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">5</span>, <span class="fl">7</span>, <span class="fl">10</span>, <span class="fl">15</span>, <span class="fl">20</span>, <span class="fl">30</span>, <span class="fl">50</span>, <span class="fl">70</span>, <span class="fl">100</span><span class="op">)</span></span>
+<span><span class="va">curve_learner_list</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">min_node_size_values</span>, <span class="kw">function</span><span class="op">(</span><span class="va">min_node_size</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">learner</span> <span class="op">=</span> <span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">lrn</a></span><span class="op">(</span><span class="st">"classif.grf"</span>, num.trees <span class="op">=</span> <span class="fl">200</span>, honesty <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>    min.node.size <span class="op">=</span> <span class="va">min_node_size</span>, predict_sets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"train"</span>, <span class="st">"test"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">learner</span><span class="op">$</span><span class="va">id</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"grf.min.node.size."</span>, <span class="va">min_node_size</span><span class="op">)</span></span>
+<span>  <span class="va">learner</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="va">curve_design</span> <span class="op">=</span> <span class="fu"><a href="https://mlr3.mlr-org.com/reference/benchmark_grid.html" class="external-link">benchmark_grid</a></span><span class="op">(</span></span>
+<span>  tasks <span class="op">=</span> <span class="va">task_list</span>,</span>
+<span>  learners <span class="op">=</span> <span class="va">curve_learner_list</span>,</span>
+<span>  resamplings <span class="op">=</span> <span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">rsmp</a></span><span class="op">(</span><span class="st">"cv"</span>, folds <span class="op">=</span> <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">curve_result</span> <span class="op">=</span> <span class="fu"><a href="https://mlr3.mlr-org.com/reference/benchmark.html" class="external-link">benchmark</a></span><span class="op">(</span><span class="va">curve_design</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">curve_score_dt</span> <span class="op">=</span> <span class="va">curve_result</span><span class="op">$</span><span class="fu">score</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">msr</a></span><span class="op">(</span><span class="st">"classif.ce"</span>, predict_sets <span class="op">=</span> <span class="st">"train"</span>, id <span class="op">=</span> <span class="st">"train"</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">msr</a></span><span class="op">(</span><span class="st">"classif.ce"</span>, predict_sets <span class="op">=</span> <span class="st">"test"</span>, id <span class="op">=</span> <span class="st">"validation"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">curve_dt</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/melt.data.table.html" class="external-link">melt</a></span><span class="op">(</span></span>
+<span>  <span class="va">curve_score_dt</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span></span>
+<span>    <span class="va">task_id</span>,</span>
+<span>    <span class="va">iteration</span>,</span>
+<span>    min.node.size <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">learner</span>, <span class="kw">function</span><span class="op">(</span><span class="va">l</span><span class="op">)</span> <span class="va">l</span><span class="op">$</span><span class="va">param_set</span><span class="op">$</span><span class="va">values</span><span class="op">$</span><span class="va">min.node.size</span><span class="op">)</span>,</span>
+<span>    <span class="va">train</span>,</span>
+<span>    <span class="va">validation</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>  measure.vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"train"</span>, <span class="st">"validation"</span><span class="op">)</span>,</span>
+<span>  variable.name <span class="op">=</span> <span class="st">"set"</span>,</span>
+<span>  value.name <span class="op">=</span> <span class="st">"error"</span><span class="op">)</span></span>
+<span><span class="va">mean_curve_dt</span> <span class="op">=</span> <span class="va">curve_dt</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span></span>
+<span>  percent_error <span class="op">=</span> <span class="fl">100</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">error</span><span class="op">)</span></span>
+<span><span class="op">)</span>, by <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">task_id</span>, <span class="va">set</span>, <span class="va">min.node.size</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">best_dt</span> <span class="op">=</span> <span class="va">mean_curve_dt</span><span class="op">[</span></span>
+<span>  <span class="va">set</span> <span class="op">==</span> <span class="st">"validation"</span>, <span class="va">.SD</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.min</a></span><span class="op">(</span><span class="va">percent_error</span><span class="op">)</span><span class="op">]</span>, by <span class="op">=</span> <span class="va">task_id</span><span class="op">]</span></span>
+<span><span class="va">best_dt</span></span>
+<span><span class="co">#&gt;    task_id        set min.node.size percent_error</span></span>
+<span><span class="co">#&gt;     &lt;char&gt;     &lt;fctr&gt;         &lt;int&gt;         &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:   sonar validation             7     19.767712</span></span>
+<span><span class="co">#&gt; 2:    spam validation             1      5.172733</span></span>
+<span><span class="co">#&gt; 3:    wine validation            10      2.253968</span></span></code></pre></div>
+<p>Mean error rate over the 5 folds, for the train and validation sets.
+The black circle shows the value of <code>min.node.size</code> with the
+smallest validation error.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">mean_curve_dt</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">min.node.size</span>, y <span class="op">=</span> <span class="va">percent_error</span>, color <span class="op">=</span> <span class="va">set</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">best_dt</span>, shape <span class="op">=</span> <span class="fl">21</span>, size <span class="op">=</span> <span class="fl">4</span>, fill <span class="op">=</span> <span class="cn">NA</span>, color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_log10</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">20</span>, <span class="fl">50</span>, <span class="fl">100</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span><span class="va">task_id</span> <span class="op">~</span> <span class="va">.</span>, scales <span class="op">=</span> <span class="st">"free_y"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"min.node.size (log scale)"</span>, y <span class="op">=</span> <span class="st">"percent_error"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="benchmark_files/figure-html/curve-plot-1.png" class="r-plt" alt="" width="672"></p>
+<ul>
+<li>Small values of <code>min.node.size</code> give deep trees: the
+train error is close to 0, much smaller than the validation error
+(overfitting).</li>
+<li>Large values give shallow trees: both errors increase
+(underfitting). With <code>min.node.size = 100</code>, the trees can
+hardly split, and the error is close to the <code>featureless</code>
+baseline.</li>
+<li>The smallest validation error is obtained between these two regimes,
+with a small value of <code>min.node.size</code> (7 on
+<code>sonar</code>, 1 on <code>spam</code>, 10 on <code>wine</code>,
+with <code>set.seed(1)</code>). The validation curve is quite flat for
+values between 1 and 20, so the exact best value depends on the random
+split of the folds.</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="summary-of-results">Summary of results<a class="anchor" aria-label="anchor" href="#summary-of-results"></a>
@@ -228,40 +332,51 @@ deviation over the 5 folds.</p>
 <tbody>
 <tr class="odd">
 <td align="left">grf</td>
-<td align="left">25.1 ± 6.6</td>
-<td align="left">6.9 ± 0.5</td>
-<td align="left">2.8 ± 2.0</td>
+<td align="left">26.5 ± 8.2</td>
+<td align="left">7.0 ± 0.8</td>
+<td align="left">3.3 ± 4.6</td>
 </tr>
 <tr class="even">
-<td align="left">featureless</td>
-<td align="left">46.7 ± 7.6</td>
-<td align="left">39.4 ± 1.0</td>
-<td align="left">60.1 ± 4.7</td>
+<td align="left">grf.tuned</td>
+<td align="left">19.8 ± 7.5</td>
+<td align="left">5.7 ± 0.9</td>
+<td align="left">3.9 ± 5.8</td>
 </tr>
 <tr class="odd">
-<td align="left">cv_glmnet</td>
-<td align="left">26.5 ± 6.1</td>
-<td align="left">7.8 ± 1.2</td>
-<td align="left">2.3 ± 3.7</td>
+<td align="left">featureless</td>
+<td align="left">46.7 ± 4.3</td>
+<td align="left">39.4 ± 1.4</td>
+<td align="left">67.4 ± 7.7</td>
 </tr>
 <tr class="even">
+<td align="left">cv_glmnet</td>
+<td align="left">26.5 ± 9.3</td>
+<td align="left">8.0 ± 0.5</td>
+<td align="left">2.8 ± 2.8</td>
+</tr>
+<tr class="odd">
 <td align="left">kknn.tuned</td>
-<td align="left">14.0 ± 7.1</td>
-<td align="left">7.9 ± 0.8</td>
-<td align="left">4.5 ± 3.8</td>
+<td align="left">14.0 ± 7.7</td>
+<td align="left">8.5 ± 1.3</td>
+<td align="left">3.4 ± 4.6</td>
 </tr>
 </tbody>
 </table>
 <ul>
-<li>On all three data sets, <code>grf</code> has a much smaller error
-rate than <code>featureless</code>, so it learns something
-non-trivial.</li>
-<li>
-<code>grf</code> has the smallest error rate on <code>spam</code>,
-and is close to <code>cv_glmnet</code> on <code>sonar</code> and
-<code>wine</code>.</li>
-<li>On <code>sonar</code>, <code>kknn.tuned</code> has the smallest
-error rate.</li>
+<li>Tuning the regularization hyper-parameters of <code>grf</code>
+reduces its error rate on <code>sonar</code> (from 26.5% to 19.8%) and
+on <code>spam</code> (from 7.0% to 5.7%, the smallest error rate of all
+learners). On <code>wine</code>, where the default values already give a
+small error rate, both versions are similar.</li>
+<li>Compared with the linear classifier <code>cv_glmnet</code>,
+<code>grf.tuned</code> is better on <code>sonar</code> and
+<code>spam</code>, and similar on <code>wine</code>.</li>
+<li>Compared with nearest neighbors, <code>grf.tuned</code> is better on
+<code>spam</code>, similar on <code>wine</code>, and worse on
+<code>sonar</code>, where <code>kknn.tuned</code> has the smallest error
+rate.</li>
+<li>All learners are much better than the <code>featureless</code>
+baseline.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
