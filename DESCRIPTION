@@ -21,3 +21,4 @@ Imports: grf, mlr3, mlr3misc, paradox, R6, stats
 Suggests: testthat, knitr, rmarkdown, data.table, ggplot2, glmnet,
  kknn, lgr, mlr3learners, mlr3tuning
 VignetteBuilder: knitr
+Config/roxygen2/version: 8.1.0
