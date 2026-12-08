@@ -21,39 +21,77 @@
 #' * Feature Types: \dQuote{integer}, \dQuote{numeric}
 #' * Required Packages: \CRANpkg{mlr3}, \CRANpkg{grf}
 #'
-#' @section Parameters:
-#' All parameters are passed to [grf::probability_forest()], see its
-#' documentation for details. `num.threads` is also used for prediction.
+#' @section Hyperparameters:
+#' All hyperparameters are passed to [grf::probability_forest()].
+#' "More regularization" means simpler trees: less overfitting, but
+#' underfitting if too strong.
 #'
-#' @section Regularization:
-#' A forest overfits when its trees fit the training data too closely.
-#' These hyper-parameters control how much each tree, and so the forest,
-#' is regularized:
-#' * `min.node.size` (default 5): target minimum number of observations
-#'   in each leaf. Larger values give shallower trees and smoother
-#'   probabilities: more regularization.
-#' * `sample.fraction` (default 0.5): fraction of the training data used
-#'   to grow each tree. Smaller values give more diverse trees and more
-#'   regularization. With the default `ci.group.size = 2`, it must be at
-#'   most 0.5; set `ci.group.size = 1` to tune it above 0.5.
-#' * `mtry`: number of variables tried for each split. Smaller values
-#'   give more random, less correlated trees.
-#' * `honesty` (default `TRUE`), `honesty.fraction` (default 0.5) and
-#'   `honesty.prune.leaves` (default `TRUE`): with honest splitting, one
-#'   part of the sample of each tree is used to choose the splits, and
-#'   the other part to estimate the class probabilities in the leaves.
-#'   This reduces overfitting, but each part has fewer observations, so
-#'   on small data sets `honesty = FALSE` can give a smaller error.
-#' * `alpha` (default 0.05) and `imbalance.penalty` (default 0): control
-#'   the maximum imbalance of a split, and how much imbalanced splits are
-#'   penalized. Larger values give more balanced splits.
+#' **Size and randomness of the trees**
+#' * `min.node.size` (default 5): minimum number of observations in a
+#'   leaf. Main regularization hyperparameter: small values give deep
+#'   trees (overfitting), large values shallow trees (underfitting).
+#'   *Good choices:* 1 to 10; up to 50 for noisy labels. Tune on a log
+#'   scale.
+#' * `sample.fraction` (default 0.5): fraction of the data used to grow
+#'   each tree. Smaller values give more diverse trees (more
+#'   regularization). Must be at most 0.5 if `ci.group.size = 2`.
+#'   *Good choices:* 0.3 to 0.9 with `ci.group.size = 1`; larger values
+#'   often help on small data sets.
+#' * `mtry` (default `min(ceiling(sqrt(p) + 20), p)`, so all `p`
+#'   features if `p` is at most about 25): number of variables tried for
+#'   each split. Smaller values give more random trees (more
+#'   regularization) and faster training.
+#'   *Good choices:* between `sqrt(p)` and `p`.
+#' * `num.trees` (default 2000): number of trees. Not a regularization
+#'   hyperparameter: more trees give more stable predictions, without
+#'   more overfitting, but take more time.
+#'   *Good choices:* do not tune; 500 is often enough.
 #'
-#' `num.trees` is not a regularization parameter: more trees reduce the
-#' variance of the predictions without increasing overfitting, at the
-#' cost of computation time.
+#' **Honesty**
+#' * `honesty` (default `TRUE`): one part of the sample of each tree
+#'   chooses the splits, the other estimates the leaf probabilities.
+#'   Strong regularization, but each part has fewer observations.
+#'   *Good choices:* `TRUE` for large data sets, often `FALSE` for small
+#'   ones (a few hundred observations). Worth tuning.
+#' * `honesty.fraction` (default 0.5): fraction of the sample used to
+#'   choose the splits.
+#'   *Good choices:* 0.5 to 0.8; larger values for small data sets.
+#' * `honesty.prune.leaves` (default `TRUE`): prune the leaves which are
+#'   empty in the estimation part.
+#'   *Good choices:* `TRUE`; `FALSE` may help on small data sets, with
+#'   more trees.
 #'
-#' The best values depend on the data, so they can be chosen by
-#' cross-validation with [mlr3tuning::auto_tuner()], see the examples.
+#' **Balance of the splits**
+#' * `alpha` (default 0.05, between 0 and 0.25): each child node must
+#'   contain at least a fraction `alpha` of its parent. Larger values
+#'   give more balanced splits (more regularization).
+#'   *Good choices:* default; tune between 0 and 0.25 if needed.
+#' * `imbalance.penalty` (default 0): penalty for splits with a very
+#'   small child. Larger values give more balanced splits.
+#'   *Good choices:* default 0.
+#'
+#' **Other hyperparameters**
+#' * `ci.group.size` (default 2): trees per subsample, only used by grf
+#'   for variance estimates, which this learner does not return.
+#'   *Good choices:* 1, which also allows `sample.fraction > 0.5`.
+#' * `num.threads`: number of threads (default: all cores), for training
+#'   and prediction. Only changes the computation time.
+#' * `seed`: seed of grf. If not set, it is drawn from the R random
+#'   number generator, so [set.seed()] also gives reproducible results.
+#'
+#' @section Regularization and tuning:
+#' The most influential hyperparameters are `min.node.size`, `honesty`,
+#' `sample.fraction` and `mtry`. Their best values depend on the data:
+#' choose them by cross-validation with [mlr3tuning::auto_tuner()] (see
+#' the examples), for example with this search space:
+#' ```
+#' lrn("classif.grf", ci.group.size = 1,
+#'   honesty = to_tune(),
+#'   min.node.size = to_tune(1, 50, logscale = TRUE),
+#'   sample.fraction = to_tune(0.3, 0.9))
+#' ```
+#' plus `mtry` if there are many features. Keep `num.trees` fixed (100
+#' to 500 trees to save time).
 #'
 #' @references
 #' Athey S, Tibshirani J, Wager S (2019).
