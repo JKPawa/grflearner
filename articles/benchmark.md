@@ -161,85 +161,6 @@ ggplot(error_dt, aes(x = percent_error, y = learner_id)) +
 
 ![](benchmark_files/figure-html/plot-1.png)
 
-## Train and validation error curves
-
-To see how the regularization hyper-parameter `min.node.size` controls
-overfitting, `grf` is trained with several values of `min.node.size`,
-from 1 to 100, with `honesty = FALSE` (see the section Regularization of
-[`?mlr_learners_classif.grf`](https://grflearner.netlify.app/reference/mlr_learners_classif.grf.md)).
-For each value, the error rate is computed on the train set and on the
-validation set of each fold of a 5-fold cross-validation
-(`predict_sets = c("train", "test")`).
-
-``` r
-
-min_node_size_values = c(1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100)
-curve_learner_list = lapply(min_node_size_values, function(min_node_size) {
-  learner = lrn("classif.grf", num.trees = 200, honesty = FALSE,
-    min.node.size = min_node_size, predict_sets = c("train", "test"))
-  learner$id = paste0("grf.min.node.size.", min_node_size)
-  learner
-})
-curve_design = benchmark_grid(
-  tasks = task_list,
-  learners = curve_learner_list,
-  resamplings = rsmp("cv", folds = 5))
-curve_result = benchmark(curve_design)
-
-curve_score_dt = curve_result$score(list(
-  msr("classif.ce", predict_sets = "train", id = "train"),
-  msr("classif.ce", predict_sets = "test", id = "validation")))
-curve_dt = melt(
-  curve_score_dt[, .(
-    task_id,
-    iteration,
-    min.node.size = sapply(learner, function(l) l$param_set$values$min.node.size),
-    train,
-    validation)],
-  measure.vars = c("train", "validation"),
-  variable.name = "set",
-  value.name = "error")
-mean_curve_dt = curve_dt[, .(
-  percent_error = 100 * mean(error)
-), by = .(task_id, set, min.node.size)]
-best_dt = mean_curve_dt[
-  set == "validation", .SD[which.min(percent_error)], by = task_id]
-best_dt
-#>    task_id        set min.node.size percent_error
-#>     <char>     <fctr>         <int>         <num>
-#> 1:   sonar validation             7     19.767712
-#> 2:    spam validation             1      5.172733
-#> 3:    wine validation            10      2.253968
-```
-
-Mean error rate over the 5 folds, for the train and validation sets. The
-vertical black line shows the value of `min.node.size` with the smallest
-validation error.
-
-``` r
-
-ggplot(mean_curve_dt, aes(x = min.node.size, y = percent_error, color = set)) +
-  geom_line() +
-  geom_point() +
-  geom_vline(data = best_dt, aes(xintercept = min.node.size)) +
-  scale_x_log10(breaks = c(1, 2, 5, 10, 20, 50, 100)) +
-  facet_grid(task_id ~ ., scales = "free_y") +
-  labs(x = "min.node.size (log scale)", y = "percent_error")
-```
-
-![](benchmark_files/figure-html/curve-plot-1.png)
-
-- Small values of `min.node.size` give deep trees: the train error is
-  close to 0, much smaller than the validation error (overfitting).
-- Large values give shallow trees: both errors increase (underfitting).
-  With `min.node.size = 100`, the trees can hardly split, and the error
-  is close to the `featureless` baseline.
-- The smallest validation error is obtained between these two regimes,
-  with a small value of `min.node.size` (7 on `sonar`, 1 on `spam`, 10
-  on `wine`, with `set.seed(1)`). The validation curve is quite flat for
-  values between 1 and 20, so the exact best value depends on the random
-  split of the folds.
-
 ## Summary of results
 
 The table below was obtained by running with `set.seed(1)`, so that the
@@ -265,3 +186,102 @@ error (%) ± standard deviation over the 5 folds.
   similar on `wine`, and worse on `sonar`, where `kknn.tuned` has the
   smallest error rate.
 - All learners are much better than the `featureless` baseline.
+
+## Hyperparameters
+
+The hyperparameters of `LearnerClassifGrf` are passed to
+[`grf::probability_forest()`](https://rdrr.io/pkg/grf/man/probability_forest.html);
+see the sections Hyperparameters and Regularization of
+[`?mlr_learners_classif.grf`](https://grflearner.netlify.app/reference/mlr_learners_classif.grf.md)
+for details. The ones with the largest influence on overfitting are:
+
+| Hyperparameter | Default | More regularization with | Effect |
+|:---|:---|:---|:---|
+| `min.node.size` | 5 | larger values | minimum number of observations in a leaf |
+| `honesty` | `TRUE` | `TRUE` | separate samples to choose splits and to estimate leaves |
+| `sample.fraction` | 0.5 | smaller values | fraction of the data used to grow each tree |
+| `mtry` | see doc | smaller values | number of variables tried for each split |
+
+`num.trees` is not a regularization hyperparameter: more trees give more
+stable predictions, without more overfitting. In the benchmark above,
+`grf.tuned` chooses `honesty`, `min.node.size` and `sample.fraction` by
+an internal cross-validation, which reduces the error rate on `sonar`
+and `spam`.
+
+### Subtrain and validation error curves
+
+To see how `min.node.size` controls overfitting, `grf` is trained with
+several values of `min.node.size`, from 1 to 100, with
+`honesty = FALSE`. In each fold of a 5-fold cross-validation, the
+learner is trained on the subtrain set (4 folds), and the error rate is
+computed on this subtrain set and on the validation set (the remaining
+fold), using `predict_sets = c("train", "test")`.
+
+``` r
+
+min_node_size_values = c(1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100)
+curve_learner_list = lapply(min_node_size_values, function(min_node_size) {
+  learner = lrn("classif.grf", num.trees = 200, honesty = FALSE,
+    min.node.size = min_node_size, predict_sets = c("train", "test"))
+  learner$id = paste0("grf.min.node.size.", min_node_size)
+  learner
+})
+curve_design = benchmark_grid(
+  tasks = task_list,
+  learners = curve_learner_list,
+  resamplings = rsmp("cv", folds = 5))
+curve_result = benchmark(curve_design)
+
+curve_score_dt = curve_result$score(list(
+  msr("classif.ce", predict_sets = "train", id = "subtrain"),
+  msr("classif.ce", predict_sets = "test", id = "validation")))
+curve_dt = melt(
+  curve_score_dt[, .(
+    task_id,
+    iteration,
+    min.node.size = sapply(learner, function(l) l$param_set$values$min.node.size),
+    subtrain,
+    validation)],
+  measure.vars = c("subtrain", "validation"),
+  variable.name = "set",
+  value.name = "error")
+mean_curve_dt = curve_dt[, .(
+  percent_error = 100 * mean(error)
+), by = .(task_id, set, min.node.size)]
+best_dt = mean_curve_dt[
+  set == "validation", .SD[which.min(percent_error)], by = task_id]
+best_dt
+#>    task_id        set min.node.size percent_error
+#>     <char>     <fctr>         <int>         <num>
+#> 1:   sonar validation             7     19.767712
+#> 2:    spam validation             1      5.172733
+#> 3:    wine validation            10      2.253968
+```
+
+Mean error rate over the 5 folds, for the subtrain and validation sets.
+The vertical black line shows the value of `min.node.size` with the
+smallest validation error.
+
+``` r
+
+ggplot(mean_curve_dt, aes(x = min.node.size, y = percent_error, color = set)) +
+  geom_line() +
+  geom_point() +
+  geom_vline(data = best_dt, aes(xintercept = min.node.size)) +
+  scale_x_log10(breaks = c(1, 2, 5, 10, 20, 50, 100)) +
+  facet_grid(task_id ~ ., scales = "free_y") +
+  labs(x = "min.node.size (log scale)", y = "percent_error")
+```
+
+![](benchmark_files/figure-html/curve-plot-1.png)
+
+- Small values of `min.node.size` give deep trees: the subtrain error is
+  close to 0, much smaller than the validation error (overfitting).
+- Large values give shallow trees: both errors increase (underfitting).
+  With `min.node.size = 100`, the trees can hardly split, and the error
+  is close to the `featureless` baseline.
+- The smallest validation error is obtained between these two regimes,
+  with a small value of `min.node.size` (7 on `sonar`, 1 on `spam`, 10
+  on `wine`, with `set.seed(1)`). The validation curve is quite flat for
+  values between 1 and 20, so the exact best value depends on the random
+  split of the folds.
