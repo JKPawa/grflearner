@@ -27,7 +27,6 @@ library(grflearner)
 library(data.table)
 library(ggplot2)
 
-# hide the information messages printed during training and tuning
 set.seed(1)
 ```
 
@@ -214,7 +213,7 @@ best_dt
 ```
 
 Mean error rate over the 5 folds, for the train and validation sets. The
-black circle shows the value of `min.node.size` with the smallest
+vertical black line shows the value of `min.node.size` with the smallest
 validation error.
 
 ``` r
@@ -222,7 +221,7 @@ validation error.
 ggplot(mean_curve_dt, aes(x = min.node.size, y = percent_error, color = set)) +
   geom_line() +
   geom_point() +
-  geom_point(data = best_dt, shape = 21, size = 4, fill = NA, color = "black") +
+  geom_vline(data = best_dt, aes(xintercept = min.node.size)) +
   scale_x_log10(breaks = c(1, 2, 5, 10, 20, 50, 100)) +
   facet_grid(task_id ~ ., scales = "free_y") +
   labs(x = "min.node.size (log scale)", y = "percent_error")
